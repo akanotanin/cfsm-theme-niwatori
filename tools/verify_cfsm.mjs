@@ -442,6 +442,13 @@ async function main() {
     assert('⑤ 底部按钮完整可见（不用滚动）', dlgInView && dlgInView.ok, JSON.stringify(dlgInView));
     await shot(b, 'cfsm-settings.png');
 
+    // 5w. 在设置弹窗上滚动滚轮：不缩放 3D 相机，设置内容照常滚
+    const wheelProbe = await b.evalJS(`(() => { const set=document.querySelector('.nw-set'); const form=document.querySelector('.nw-form'); const r=set.getBoundingClientRect(); const cam=window.__probeTheme.camera.position; return { cx: Math.round(r.left+r.width/2), cy: Math.round(r.top+r.height/2), cam: [cam.x,cam.y,cam.z].map(n=>+n.toFixed(4)), formTop: form.scrollTop, canScroll: form.scrollHeight > form.clientHeight }; })()`);
+    await b.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: wheelProbe.cx, y: wheelProbe.cy, deltaX: 0, deltaY: 260 });
+    await sleep(250);
+    const wheelAfter = await b.evalJS(`(() => { const cam=window.__probeTheme.camera.position; const form=document.querySelector('.nw-form'); return { cam: [cam.x,cam.y,cam.z].map(n=>+n.toFixed(4)), formTop: form.scrollTop }; })()`);
+    assert('⑤ 在设置弹窗上滚轮不缩放 3D 相机（设置内容照常滚）', JSON.stringify(wheelProbe.cam) === JSON.stringify(wheelAfter.cam) && (!wheelProbe.canScroll || wheelAfter.formTop > wheelProbe.formTop), JSON.stringify({ before: wheelProbe, after: wheelAfter }));
+
     // 5a. 数字校验：清空 CPU 阈值 → 保存被拦截、不发 POST
     const postsBefore = log.requests.filter((r) => r.pathname === '/api/theme_options').length;
     await b.evalJS(`(() => { const f=document.querySelector('.nw-form'); f.elements.hotCpu.value=''; document.querySelector('.nw-save').click(); return true })()`);

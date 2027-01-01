@@ -1,7 +1,7 @@
 {
   "name": "cfsm-theme-niwatori",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "type": "module",
   "description": "CF-Server-Monitor theme: a playable 3D chicken farm built on the probe's live data",
   "license": "MIT",

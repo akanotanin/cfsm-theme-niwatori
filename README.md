@@ -67,10 +67,10 @@ Node 22+，无 npm 依赖。
 npm run check      # 静态自检（结构 / 版本单源 / 语法 / 接口白名单 / 脱敏 / 设置同步）
 npm test           # 纯 Node 单测（11 条）
 npm run mock       # 本地模拟站 http://127.0.0.1:18099/
-npm run verify     # 端到端验收（83 条断言；自带 CFSM 桩 + 无头 Chrome）
+npm run verify     # 端到端验收（84 条断言；自带 CFSM 桩 + 无头 Chrome）
 ```
 
-`verify` 覆盖：请求计数与白名单、WS 订阅 / 合并 / 重连、列表 ↔ 详情 ↔ 返回与 × 回收、Tab 焦点、🛠 后台入口、设置弹窗、私有站 / Turnstile、回前台恢复、WS 时限弹窗、手机视口、零 `console.error`。可选环境变量 `CFSM_SHOT_DIR`、`CFSM_FLAGS_DIR`、`CFSM_DPR`、`CHROME_PATH`；`check` 词表来自 `.leaklist`（不入库）或 `LEAK_WORDS`。
+`verify` 覆盖：请求计数与白名单、WS 订阅 / 合并 / 重连、列表 ↔ 详情 ↔ 返回与 × 回收、Tab 焦点、🛠 后台入口、设置弹窗（校验 / 键盘隔离 / 滚轮不缩放相机）、私有站 / Turnstile、回前台恢复、WS 时限弹窗、手机视口、零 `console.error`。可选环境变量 `CFSM_SHOT_DIR`、`CFSM_FLAGS_DIR`、`CFSM_DPR`、`CHROME_PATH`；`check` 词表来自 `.leaklist`（不入库）或 `LEAK_WORDS`。
 
 CI：`main` push / PR 跑 `check` + `test`；`publish-build.yml` 再跑两者后把 `dist/` + `LICENSE` + `THIRD-PARTY-NOTICES.md` 追加提交到 `build`（不 force-push）。
 

@@ -13,8 +13,8 @@
 <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png">
 <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
-<link rel="stylesheet" href="./assets/style.css?v=1.0.1">
-<link rel="stylesheet" href="./assets/theme.css?v=1.0.1">
+<link rel="stylesheet" href="./assets/style.css?v=1.0.2">
+<link rel="stylesheet" href="./assets/theme.css?v=1.0.2">
 <!-- 首屏关键资源提前预取：3D 引擎是最大的单个文件（671 KB），
      main.js 要等 theme-boot 拉完站点配置才 import 它 —— 不预热的话这段时间网络空转。
      ★ 只在真的支持 WebGL2 时才预取：没有 WebGL2 的访客会被降级到「列表模式」，那条路径不需要 three。 -->
@@ -31,7 +31,7 @@
   } catch (e) { /* 探测失败就当没有 WebGL2：农场起不来会走列表降级 */ }
 </script>
 <script type="importmap">{ "imports": { "three": "./assets/vendor/three.module.min.js", "three/addons/": "./assets/vendor/addons/" } }</script>
-<script type="module" src="./assets/js/theme-boot.js?v=1.0.1"></script>
+<script type="module" src="./assets/js/theme-boot.js?v=1.0.2"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -99,7 +99,7 @@
     <div id="plist-body"></div>
     <div id="plist-detail" class="hidden"></div>
     <p class="note" id="plist-note">点任意一张卡片看这台机器的详情 · 数据实时更新 · Tab 开关本面板</p>
-    <p class="note" id="theme-credit">Theme: <a href="https://github.com/akanotanin/cfsm-theme-niwatori" target="_blank" rel="noopener">Niwatori</a> · <a class="powered-by" href="https://github.com/huilang-me/CF-Server-Monitor/" target="_blank" rel="noopener">Powered by CF-Server-Monitor</a></p>
+    <p class="note" id="theme-credit"><a href="https://github.com/akanotanin/cfsm-theme-niwatori" target="_blank" rel="noopener">Niwatori</a> / CFSM · <a class="powered-by" href="https://github.com/huilang-me/CF-Server-Monitor/" target="_blank" rel="noopener">Powered by CF-Server-Monitor</a></p>
   </div>
 </div>
 
