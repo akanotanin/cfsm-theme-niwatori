@@ -1,19 +1,19 @@
 // 总装：渲染器、第三人称操控、输入（鼠标/键盘/触屏）、NPC 数据绑定、主循环
 import * as THREE from 'three';
-import { Farm, CONF } from './data.js?v=1.0.2';
-import { buildScene, resolveCollision, BOUNDS, groundHeight } from './world.js?v=1.0.2';
-import { Chicken } from './chicken.js?v=1.0.2';
-import { Npc } from './npc.js?v=1.0.2';
-import { Goose, GOOSE } from './goose.js?v=1.0.2';
-import { Dog, DOG } from './dog.js?v=1.0.2';
-import { Hud } from './hud.js?v=1.0.2';
-import { Net } from './net.js?v=1.0.2';
-import { SoloFarm } from './solo.js?v=1.0.2';
-import { Feathers, Dust } from './feathers.js?v=1.0.2';
-import { Sfx } from './sfx.js?v=1.0.2';
-import { decorate } from './models.js?v=1.0.2';
-import { LITE, CALM } from './prefs.js?v=1.0.2';
-import { createPost } from './post.js?v=1.0.2';
+import { Farm, CONF } from './data.js?v=1.0.3';
+import { buildScene, resolveCollision, BOUNDS, groundHeight } from './world.js?v=1.0.3';
+import { Chicken } from './chicken.js?v=1.0.3';
+import { Npc } from './npc.js?v=1.0.3';
+import { Goose, GOOSE } from './goose.js?v=1.0.3';
+import { Dog, DOG } from './dog.js?v=1.0.3';
+import { Hud } from './hud.js?v=1.0.3';
+import { Net } from './net.js?v=1.0.3';
+import { SoloFarm } from './solo.js?v=1.0.3';
+import { Feathers, Dust } from './feathers.js?v=1.0.3';
+import { Sfx } from './sfx.js?v=1.0.3';
+import { decorate } from './models.js?v=1.0.3';
+import { LITE, CALM } from './prefs.js?v=1.0.3';
+import { createPost } from './post.js?v=1.0.3';
 
 const $ = (id) => document.getElementById(id);
 // 触屏笔记本的 Chrome/Edge 也常暴露 ontouchstart（但主指针仍是鼠标）：
@@ -318,7 +318,13 @@ function camSweep(ox, oy, oz, dx, dy, dz) {
         if (t0 > t1) ok = false;
       }
     }
-    if (ok && t0 > 0.02 && t0 < tmin) { tmin = t0; camHitRoot = b[6] || null; }
+    if (ok) {
+      if (t0 <= 0.02) {
+        // 视线起点已在遮挡盒里（站在树冠 / 屋檐下）：同样要淡出这根，
+        // 否则镜头一转进树叶/墙里，整棵树不透明糊满屏，像视角突然闪到别处
+        if (b[6] && tmin > 0) { tmin = 0; camHitRoot = b[6]; }
+      } else if (t0 < tmin) { tmin = t0; camHitRoot = b[6] || null; }
+    }
   }
   return tmin;
 }
@@ -389,22 +395,36 @@ canvas.addEventListener('mousedown', (e) => {
   else if (e.button === 2) doWing();
 });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+let lockAt = 0;                   // 指针锁定的时刻：锁定后极短时间内的首个位移常是异常大值
 document.addEventListener('pointerlockchange', () => {
   locked = document.pointerLockElement === canvas;
+  if (locked) lockAt = performance.now();
 });
+// 视角防跳：单次鼠标事件位移过大（指针离开窗口再从别处回来 / 指针锁定首帧毛刺）时丢弃或限幅，
+// 否则一次异常就能把镜头甩到另一个角度，眼睛很难受。正常的小幅移动仍然 1:1 跟手。
+const clampTurn = (v) => Math.max(-140, Math.min(140, v));
+const isSpike = (v, lim) => !Number.isFinite(v) || Math.abs(v) > lim;
 addEventListener('mousemove', (e) => {
   if (locked) {
-    camYaw -= e.movementX * 0.0026;
-    camPitch = Math.min(1.25, Math.max(0.06, camPitch + e.movementY * 0.0022));
+    if (performance.now() - lockAt < 120) return;
+    const mx = e.movementX || 0, my = e.movementY || 0;
+    if (isSpike(mx, 480) || isSpike(my, 480)) return;
+    camYaw -= clampTurn(mx) * 0.0026;
+    camPitch = Math.min(1.25, Math.max(0.06, camPitch + clampTurn(my) * 0.0022));
   } else if (dragging) {
-    dragMoved += Math.abs(e.clientX - lastX) + Math.abs(e.clientY - lastY);
-    camYaw -= (e.clientX - lastX) * 0.005;
-    camPitch = Math.min(1.25, Math.max(0.06, camPitch + (e.clientY - lastY) * 0.004));
+    if (!(e.buttons & 2)) { dragging = false; return; }     // 在窗口外松开右键再回来：别继续转视角
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
     lastX = e.clientX; lastY = e.clientY;
+    if (isSpike(dx, 260) || isSpike(dy, 260)) return;       // 跨窗大跳：这一帧丢弃，不改变视角
+    dragMoved += Math.abs(dx) + Math.abs(dy);
+    camYaw -= clampTurn(dx) * 0.005;
+    camPitch = Math.min(1.25, Math.max(0.06, camPitch + clampTurn(dy) * 0.004));
   }
 });
 canvas.addEventListener('mousedown', (e) => { if (!locked && e.button === 2) { dragging = true; lastX = e.clientX; lastY = e.clientY; } });
 addEventListener('mouseup', () => { dragging = false; });
+addEventListener('blur', () => { dragging = false; });
+document.addEventListener('mouseleave', () => { dragging = false; });
 // 滚轮：面板 / 弹窗里滚动内容时不该顺手把相机缩放也改了 —— 目标是 #plist、设置弹窗 .nw-set 或 WS 时限弹窗就直接放过
 addEventListener('wheel', (e) => {
   if (e.target?.closest?.('#plist, .nw-set, #ws-timeout')) return;
