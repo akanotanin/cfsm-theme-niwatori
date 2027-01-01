@@ -1,0 +1,222 @@
+/* 主题层：路由页、锁屏、页脚与单机模式的少量覆盖。
+   农场 HUD 的全部样式仍在 style.css（原版那份），这里只加「主题」这一层。 */
+
+/* ---------- 主题页脚（「Theme: …」署名 + Powered by CF-Server-Monitor）---------- */
+/* 白天天空是 #a8d8f0、云是纯白：白字 .55 透明度叠上去只有 1.0–1.3:1（几乎看不见）。
+   改成深色墨 + 浅色描边，白天/黄昏两种背景下都能读（≥ 4.5:1）。 */
+#theme-footer {
+  position: fixed; right: 14px; bottom: 8px; z-index: 24; margin: 0;
+  font-size: 11px; line-height: 1.4; color: rgba(38, 52, 30, .82);
+  text-shadow: 0 1px 2px rgba(255, 255, 255, .55);
+  pointer-events: none;
+}
+#theme-footer a { color: inherit; text-decoration: underline; pointer-events: auto; }
+#theme-footer a:hover { color: #16301a; }
+
+/* 列表页里的那份署名：贴着 sheet 底部，跟着内容走 */
+#theme-credit {
+  margin: 0; padding: 8px 16px calc(10px + env(safe-area-inset-bottom));
+  font-size: 11.5px; color: #8fa47a; border-top: 1px solid rgba(207, 232, 176, .10);
+}
+#theme-credit a { color: #b7c9a0; text-decoration: underline; }
+#theme-credit a:hover { color: #fff6d8; }
+
+/* 农场顶栏的站名：一行小字，压在统计卡最上面 */
+#topbar .theme-brand {
+  display: flex; align-items: baseline; gap: 4px; min-width: 0;
+  margin: -2px 0 5px; padding-bottom: 5px;
+  border-bottom: 1px solid rgba(207, 232, 176, .14);
+  color: #cfe8b0; font-size: 12.5px; font-weight: 600; letter-spacing: .3px;
+  text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#topbar .theme-brand b { color: #fff6d8; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+#topbar .theme-brand:hover b { color: #ffd95e; }
+
+/* ---------- 详情悬浮层：比列表宽一点，内容自己滚 ---------- */
+#plist.is-detail .sheet { width: min(1160px, 94vw); max-height: min(92vh, 950px); }
+
+/* ---------- 悬浮层里的滚动条：不用系统那条白底滑轨 ----------
+   列表和详情共用一套：透明轨道 + 半透明草绿滑块，悬停转成强调黄，
+   边框内缩 2px 做出「浮在玻璃上」的细条感。
+   ★ Chromium 同时看到 scrollbar-width 时会退回原生细条（箭头还在）；
+   所以标准属性只放在 Firefox 的 @supports 里，Chromium 走 ::-webkit-scrollbar。 */
+#plist-body::-webkit-scrollbar, #plist-detail::-webkit-scrollbar { width: 10px; height: 10px; }
+#plist-body::-webkit-scrollbar-track, #plist-detail::-webkit-scrollbar-track { background: transparent; }
+#plist-body::-webkit-scrollbar-thumb, #plist-detail::-webkit-scrollbar-thumb {
+  background: rgba(207,232,176,.24); border-radius: 999px;
+  border: 2px solid transparent; background-clip: padding-box;
+}
+#plist-body::-webkit-scrollbar-thumb:hover, #plist-detail::-webkit-scrollbar-thumb:hover {
+  background: rgba(255,215,102,.55); background-clip: padding-box;
+}
+#plist-body::-webkit-scrollbar-corner, #plist-detail::-webkit-scrollbar-corner { background: transparent; }
+#plist-body::-webkit-scrollbar-button, #plist-detail::-webkit-scrollbar-button { display: none; }
+
+/* 个别宿主（主题预览 iframe 等）会把外层页面滚起来；
+   根滚动条也收成同一套玻璃色，别再露出 Windows 的白轨和箭头。 */
+html::-webkit-scrollbar, body::-webkit-scrollbar { width: 12px; height: 12px; }
+html::-webkit-scrollbar-track, body::-webkit-scrollbar-track { background: rgba(10,16,6,.5); }
+html::-webkit-scrollbar-thumb, body::-webkit-scrollbar-thumb {
+  background: rgba(207,232,176,.26); border-radius: 999px;
+  border: 3px solid transparent; background-clip: padding-box;
+}
+html::-webkit-scrollbar-thumb:hover, body::-webkit-scrollbar-thumb:hover {
+  background: rgba(255,215,102,.55); background-clip: padding-box;
+}
+html::-webkit-scrollbar-button, body::-webkit-scrollbar-button { display: none; }
+
+/* Firefox 不支持 ::-webkit-scrollbar：用标准属性给一份同色系的细条。 */
+@supports (-moz-appearance: none) {
+  #plist-body, #plist-detail { scrollbar-width: thin; scrollbar-color: rgba(207,232,176,.28) transparent; }
+  html, body { scrollbar-width: thin; scrollbar-color: rgba(207,232,176,.3) rgba(10,16,6,.5); }
+}
+@media (max-width: 700px) {
+  #plist.is-detail .sheet { width: 100%; max-height: 92vh; }
+}
+
+/* ---------- 单机模式的小覆盖 ---------- */
+/* 场上只有你一只鸡，那格「访客 1 鸡」没有信息量；啄倒榜留着当战绩板。 */
+body.solo #visitors { display: none; }
+
+/* ---------- 锁屏 / 失败页 ---------- */
+.theme-lock {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 24px;
+  background: radial-gradient(120% 100% at 50% 0%, #223015 0%, #151d0e 60%, #0d1208 100%);
+}
+.lock-card {
+  width: min(440px, 100%); text-align: center; padding: 34px 28px 26px;
+  border-radius: 18px; border: 1px solid rgba(207, 232, 176, .22);
+  background: linear-gradient(180deg, rgba(32, 45, 22, .96), rgba(20, 28, 13, .96));
+  box-shadow: 0 28px 80px rgba(0, 0, 0, .55);
+}
+.lock-bird { font-size: 58px; line-height: 1; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .35)); }
+.lock-card h1 { margin: 14px 0 8px; font-size: 20px; color: var(--accent); letter-spacing: .5px; }
+.lock-card > p { margin: 0; font-size: 13.5px; line-height: 1.7; color: var(--sub); }
+.lock-btn {
+  display: inline-block; margin-top: 18px; padding: 9px 22px; border-radius: 999px;
+  border: 1px solid rgba(255, 215, 102, .6); background: rgba(255, 215, 102, .16);
+  color: #fff3c4; text-decoration: none; font-size: 13.5px; transition: background .15s;
+}
+.lock-btn:hover { background: rgba(255, 215, 102, .28); }
+.lock-card .lock-note { margin-top: 24px; font-size: 11px; color: #8fa47a; }
+.lock-card .lock-note a { color: #b7c9a0; }
+body.is-locked #app, body.is-locked #boot, body.is-locked #hud, body.is-locked #plist,
+body.is-locked #theme-footer { display: none !important; }
+
+/* ---------- 键盘焦点 ---------- */
+#plist a:focus-visible, #plist button:focus-visible { outline: 2px solid rgba(255, 215, 102, .8); outline-offset: 2px; }
+
+/* ---------- 手机 ---------- */
+@media (max-width: 700px) {
+  #theme-footer { display: none; }            /* 底部提示条占了这条，署名在两处页面里都还有 */
+}
+
+/* 系统里开了「减少动态效果」：停掉脉冲/弹入/淡入这些装饰动画与过渡（不影响 3D 场景本身）*/
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+
+/* ---------- 站长设置弹窗（CFSM：theme_options.niwatori；只有登录态才出现齿轮）---------- */
+html.nw-modal-open, html.nw-modal-open body { overflow: hidden; }
+.nw-set-overlay {
+  position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; padding: 20px;
+  background: rgba(8, 13, 5, .72); backdrop-filter: blur(3px);
+}
+.nw-set {
+  width: min(560px, 100%); max-height: min(88vh, 820px); display: flex; flex-direction: column;
+  border-radius: 18px; border: 1px solid rgba(207, 232, 176, .26);
+  background: linear-gradient(180deg, rgba(32, 45, 22, .98), rgba(18, 26, 12, .98));
+  box-shadow: 0 28px 80px rgba(0, 0, 0, .6); color: #f0e8d8; overflow: hidden;
+}
+.nw-set header {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 14px 18px; border-bottom: 1px solid rgba(207, 232, 176, .16);
+}
+.nw-set header h3 { margin: 0; font-size: 16px; color: var(--accent); letter-spacing: .4px; }
+.nw-set .nw-x {
+  width: 30px; height: 28px; border-radius: 8px; border: 1px solid rgba(207, 232, 176, .22);
+  background: rgba(12, 20, 8, .5); color: #cfe8b0; cursor: pointer; font-size: 13px;
+}
+.nw-set .nw-x:hover { background: rgba(255, 215, 102, .2); border-color: rgba(255, 215, 102, .6); color: #fff6d8; }
+.nw-form {
+  flex: 1 1 auto; overflow-y: auto; padding: 8px 18px 26px; display: flex; flex-direction: column; gap: 2px;
+}
+.nw-group {
+  margin: 14px 0 6px; padding-bottom: 5px; font-size: 12.5px; font-weight: 700; color: #ffd95e;
+  letter-spacing: .6px; border-bottom: 1px dashed rgba(207, 232, 176, .18);
+}
+.nw-group:first-child { margin-top: 6px; }
+.nw-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 8px 0; border-bottom: 1px solid rgba(207, 232, 176, .07); cursor: pointer;
+}
+.nw-row .nw-txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.nw-row b { font-size: 13px; color: #f6eeda; font-weight: 600; }
+.nw-row .nw-help { font-style: normal; font-size: 11.5px; line-height: 1.55; color: #a8977a; }
+.nw-row input[type="number"], .nw-row select {
+  flex: 0 0 auto; width: 156px; height: 32px; padding: 0 9px; border-radius: 8px;
+  border: 1px solid rgba(207, 232, 176, .26); background: rgba(10, 16, 6, .65);
+  color: #f6eeda; font-size: 13px; font-family: inherit; outline: none;
+}
+.nw-row select { cursor: pointer; }
+.nw-row input[type="number"]:focus, .nw-row select:focus {
+  border-color: rgba(255, 215, 102, .75); box-shadow: 0 0 0 2px rgba(255, 215, 102, .18);
+}
+.nw-row input[type="checkbox"] {
+  flex: 0 0 auto; width: 40px; height: 22px; margin: 0; appearance: none; cursor: pointer;
+  border-radius: 999px; border: 1px solid rgba(207, 232, 176, .34); background: rgba(10, 16, 6, .7);
+  position: relative; transition: background .15s, border-color .15s;
+}
+.nw-row input[type="checkbox"]::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+  background: #a8977a; transition: transform .15s, background .15s;
+}
+.nw-row input[type="checkbox"]:checked { background: rgba(255, 215, 102, .35); border-color: rgba(255, 215, 102, .75); }
+.nw-row input[type="checkbox"]:checked::after { transform: translateX(18px); background: #ffd95e; }
+.nw-row input[type="checkbox"]:focus-visible, .nw-set button:focus-visible {
+  outline: 2px solid rgba(255, 215, 102, .8); outline-offset: 2px;
+}
+.nw-set footer {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid rgba(207, 232, 176, .16); background: rgba(12, 18, 8, .55);
+}
+.nw-set footer .nw-msg { flex: 1 1 auto; min-width: 0; font-size: 12px; color: #b7c9a0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nw-set footer .nw-msg.err { color: #ff9b83; white-space: normal; }
+.nw-set footer button {
+  flex: 0 0 auto; height: 32px; padding: 0 14px; border-radius: 999px; cursor: pointer; font-size: 12.5px;
+  border: 1px solid rgba(207, 232, 176, .28); background: rgba(12, 20, 8, .55); color: #d9ecc0;
+}
+.nw-set footer button:hover:not(:disabled) { border-color: rgba(255, 215, 102, .6); color: #fff6d8; }
+.nw-set footer button:disabled { opacity: .55; cursor: default; }
+.nw-set footer .nw-reset { border-color: transparent; background: transparent; color: #a8977a; text-decoration: underline; }
+.nw-set footer .nw-save {
+  border-color: rgba(255, 215, 102, .7); background: rgba(255, 215, 102, .22); color: #fff3c4; font-weight: 600;
+}
+.nw-set footer .nw-save:hover:not(:disabled) { background: rgba(255, 215, 102, .34); }
+@media (max-width: 520px) {
+  .nw-row { align-items: flex-start; }
+  .nw-row input[type="number"], .nw-row select { width: 128px; }
+  .nw-set footer { flex-wrap: wrap; }
+  .nw-set footer .nw-msg { flex: 1 1 100%; order: 9; white-space: normal; }
+}
+
+/* ---------- WS 连接时限提示（frontend_ws_timeout_minutes > 0 时到点弹出）---------- */
+.ws-timeout {
+  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 110;
+  width: min(420px, calc(100vw - 28px)); padding: 14px 16px; border-radius: 14px;
+  border: 1px solid rgba(255, 215, 102, .5); background: rgba(20, 28, 13, .96);
+  color: #f6eeda; font-size: 13px; box-shadow: 0 18px 50px rgba(0, 0, 0, .55);
+}
+.ws-timeout p { margin: 0 0 10px; line-height: 1.6; }
+.ws-timeout .ws-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.ws-timeout button {
+  height: 30px; padding: 0 14px; border-radius: 999px; cursor: pointer; font-size: 12.5px;
+  border: 1px solid rgba(207, 232, 176, .28); background: rgba(12, 20, 8, .55); color: #d9ecc0;
+}
+.ws-timeout .ws-yes { border-color: rgba(255, 215, 102, .7); background: rgba(255, 215, 102, .22); color: #fff3c4; }
