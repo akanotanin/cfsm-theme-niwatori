@@ -1,19 +1,19 @@
 // 总装：渲染器、第三人称操控、输入（鼠标/键盘/触屏）、NPC 数据绑定、主循环
 import * as THREE from 'three';
-import { Farm, CONF } from './data.js?v=1.0.1';
-import { buildScene, resolveCollision, BOUNDS, groundHeight } from './world.js?v=1.0.1';
-import { Chicken } from './chicken.js?v=1.0.1';
-import { Npc } from './npc.js?v=1.0.1';
-import { Goose, GOOSE } from './goose.js?v=1.0.1';
-import { Dog, DOG } from './dog.js?v=1.0.1';
-import { Hud } from './hud.js?v=1.0.1';
-import { Net } from './net.js?v=1.0.1';
-import { SoloFarm } from './solo.js?v=1.0.1';
-import { Feathers, Dust } from './feathers.js?v=1.0.1';
-import { Sfx } from './sfx.js?v=1.0.1';
-import { decorate } from './models.js?v=1.0.1';
-import { LITE, CALM } from './prefs.js?v=1.0.1';
-import { createPost } from './post.js?v=1.0.1';
+import { Farm, CONF } from './data.js?v=1.0.2';
+import { buildScene, resolveCollision, BOUNDS, groundHeight } from './world.js?v=1.0.2';
+import { Chicken } from './chicken.js?v=1.0.2';
+import { Npc } from './npc.js?v=1.0.2';
+import { Goose, GOOSE } from './goose.js?v=1.0.2';
+import { Dog, DOG } from './dog.js?v=1.0.2';
+import { Hud } from './hud.js?v=1.0.2';
+import { Net } from './net.js?v=1.0.2';
+import { SoloFarm } from './solo.js?v=1.0.2';
+import { Feathers, Dust } from './feathers.js?v=1.0.2';
+import { Sfx } from './sfx.js?v=1.0.2';
+import { decorate } from './models.js?v=1.0.2';
+import { LITE, CALM } from './prefs.js?v=1.0.2';
+import { createPost } from './post.js?v=1.0.2';
 
 const $ = (id) => document.getElementById(id);
 // 触屏笔记本的 Chrome/Edge 也常暴露 ontouchstart（但主指针仍是鼠标）：
@@ -405,9 +405,9 @@ addEventListener('mousemove', (e) => {
 });
 canvas.addEventListener('mousedown', (e) => { if (!locked && e.button === 2) { dragging = true; lastX = e.clientX; lastY = e.clientY; } });
 addEventListener('mouseup', () => { dragging = false; });
-// 滚轮：面板里是滚详情（不该顺手把相机缩放也改了）—— 目标是 #plist 里的内容就直接放过
+// 滚轮：面板 / 弹窗里滚动内容时不该顺手把相机缩放也改了 —— 目标是 #plist、设置弹窗 .nw-set 或 WS 时限弹窗就直接放过
 addEventListener('wheel', (e) => {
-  if (e.target?.closest?.('#plist')) return;
+  if (e.target?.closest?.('#plist, .nw-set, #ws-timeout')) return;
   camDist = Math.min(9, Math.max(2.4, camDist * (1 + e.deltaY * 0.001)));
 }, { passive: true });
 

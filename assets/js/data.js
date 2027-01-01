@@ -9,7 +9,7 @@
 //     图表走 GET /api/history/all?id=&hours=（切时间范围才发）
 //   · 页面隐藏关 WS（保留最后数据），回前台先补一次 REST 再重连
 // 不再有 setInterval 轮询 REST。
-import * as Cfsm from './cfsm.js?v=1.0.1';
+import * as Cfsm from './cfsm.js?v=1.0.2';
 
 // 站点玩法选项（window.CP_OPTIONS 由 theme-boot 写入；没有就用下面这套默认值）
 const OPT = (typeof window !== 'undefined' && window.CP_OPTIONS) || {};
