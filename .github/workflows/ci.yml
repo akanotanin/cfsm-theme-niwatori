@@ -1,0 +1,20 @@
+# 每次 push / PR 都跑静态门禁：产物结构、版本单源、模块闭包、语法、白名单接口、脱敏。
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 静态自检
+        run: npm run check
+      - name: 单元检查
+        run: npm test

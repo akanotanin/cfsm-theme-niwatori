@@ -1,0 +1,56 @@
+name: Publish build branch
+
+# 主题商店 / 自定义主题 URL 只认构建产物分支（根目录是 index.html + assets/，另带 LICENSE 与
+# THIRD-PARTY-NOTICES.md 以符合 MIT / CC BY 的再分发要求）。
+# main 每次变动 → 先跑静态自检 → 把 dist/ 推到 build 分支：追加提交、保留父链（商店按 commit 锁定版本）。
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-build
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 静态自检（失败不发布）
+        run: npm run check
+      - name: 单元检查（失败不发布）
+        run: npm test
+      - name: Push dist/ to build branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          REMOTE="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          # 构建提交信息保留触发本次构建的源码 commit 说明（主题商店按 commit 查看更新说明）
+          COMMIT_MSG="$(git log -1 --pretty=%s "${GITHUB_SHA}" 2>/dev/null || true)"
+          if [ -z "$COMMIT_MSG" ]; then COMMIT_MSG="build: ${GITHUB_SHA::7}"; fi
+          rm -rf published
+          mkdir -p published
+          cp -a dist/. published/
+          cp LICENSE THIRD-PARTY-NOTICES.md published/
+          cd published
+          git init -q -b build
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          # 新提交必须以上一次 build 的 tip 为父提交：普通（fast-forward）push，绝不 force-push，
+          # 否则已按 commit 锁旧版的用户会 404。
+          git fetch --no-tags "$REMOTE" +refs/heads/build:refs/heads/prev-build || true
+          if git rev-parse --verify -q prev-build >/dev/null; then
+            git reset --soft prev-build
+          fi
+          git commit -q --allow-empty -m "$COMMIT_MSG"
+          git push "$REMOTE" HEAD:refs/heads/build

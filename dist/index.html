@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#7ec850">
+<title>CF Server Monitor</title>
+<meta name="description" content="CF-Server-Monitor 主题：把实时监控数据做成一座可玩的 3D 小鸡农场。" />
+<meta property="og:type" content="website">
+<meta property="og:title" content="3D 小鸡农场 · CF Server Monitor" />
+<meta property="og:description" content="把实时监控数据做成一座可玩的 3D 小鸡农场；浏览器没有 WebGL2 时自动退回探针列表。" />
+<meta name="twitter:card" content="summary" />
+<link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png">
+<link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+<link rel="stylesheet" href="./assets/style.css?v=1.0.0">
+<link rel="stylesheet" href="./assets/theme.css?v=1.0.0">
+<!-- 首屏关键资源提前预取：3D 引擎是最大的单个文件（671 KB），
+     main.js 要等 theme-boot 拉完站点配置才 import 它 —— 不预热的话这段时间网络空转。
+     ★ 只在真的支持 WebGL2 时才预取：没有 WebGL2 的访客会被降级到「列表模式」，那条路径不需要 three。 -->
+<script>
+  try {
+    var gl = document.createElement('canvas').getContext('webgl2');
+    if (gl) {
+      try { gl.getExtension('WEBGL_lose_context').loseContext(); } catch (e) { /* 释放失败不影响 */ }
+      var l = document.createElement('link');
+      l.rel = 'modulepreload';
+      l.href = './assets/vendor/three.module.min.js';
+      document.head.appendChild(l);
+    }
+  } catch (e) { /* 探测失败就当没有 WebGL2：农场起不来会走列表降级 */ }
+</script>
+<script type="importmap">{ "imports": { "three": "./assets/vendor/three.module.min.js", "three/addons/": "./assets/vendor/addons/" } }</script>
+<script type="module" src="./assets/js/theme-boot.js?v=1.0.0"></script>
+</head>
+<body>
+<div id="app"></div>
+
+<!-- 首屏：3D 画布淡入前先显示这块（主模块里 showWorld 会把它收掉） -->
+<div id="boot">
+  <div class="ld-stage">
+    <canvas id="ld-canvas" width="216" height="128"></canvas>
+    <p class="ld-tip">农场正在搭起来 …</p>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div id="topbar">
+    <div class="stat" title="站点里在线的节点数">🐔 探针鸡 在线 <b id="online">–</b><i> / <span id="online-total">–</span></i> 鸡</div>
+    <div class="stat" title="探测线路数：每条探测线路对应一只网站鸡">🌐 网站鸡 在线 <b id="web-online">–</b><i> / <span id="web-total">–</span></i> 鸡</div>
+    <div class="stat" title="CPU/内存超阈值、或者网络最差的探针鸡：都会主动攻击你">🔥 暴躁鸡 <b id="hot">–</b> 只</div>
+    <div class="stat dim" id="visitors" title="场上玩家">👤 访客 <b>1</b> 鸡</div>
+
+    <div id="tools">
+      <button id="btn-probes" type="button" title="探针列表（Tab）：这台站监控的所有服务器" aria-label="探针列表" aria-controls="plist" aria-expanded="false">🖥</button>
+    </div>
+  </div>
+
+  <div id="feed" aria-live="polite" aria-relevant="additions"></div>
+  <div id="banner" role="status" aria-live="polite"></div>
+
+  <div id="board" class="collapsed">
+    <h3 id="board-title"><button id="board-toggle" type="button" aria-expanded="false" aria-controls="board-rows">🐔 啄倒榜</button></h3>
+    <div id="board-rows"></div>
+  </div>
+
+  <div id="me">
+    <div id="me-name">–</div>
+    <div id="hpbar" role="progressbar" aria-label="血量" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div id="hpfill"></div></div>
+    <div id="score"></div>
+  </div>
+
+  <div id="hint"></div>
+
+  <div id="touch" class="hidden">
+    <div id="stick"><div id="stick-knob"></div></div>
+    <div id="tbtns">
+      <button id="t-peck">啄</button>
+      <button id="t-jump">跳</button>
+      <button id="t-run">跑</button>
+    </div>
+  </div>
+</div>
+
+<div id="errbar" class="hidden" role="alert" aria-live="assertive"></div>
+
+<!-- 探针列表 / 详情：悬浮层（Tab），也是 #/server/<uuid> 路由的页面主体（theme-shell.js 切 class）。 -->
+<div id="plist" class="hidden" role="dialog" aria-labelledby="plist-title">
+  <div class="sheet">
+    <header>
+      <button id="plist-back" class="hidden" type="button" title="返回列表" aria-label="返回列表">←</button>
+      <h3 id="plist-title">🖥 探针列表</h3>
+      <span id="plist-sum"></span>
+      <a id="plist-admin" href="/admin#/admin" title="管理后台">⚙ 后台</a>
+      <button id="plist-close" type="button" title="关闭（Tab / Esc）" aria-label="关闭">✕</button>
+    </header>
+    <div id="plist-body"></div>
+    <div id="plist-detail" class="hidden"></div>
+    <p class="note" id="plist-note">点任意一张卡片看这台机器的详情 · 数据实时更新 · Tab 开关本面板</p>
+    <p class="note" id="theme-credit">Theme: <a href="https://github.com/akanotanin/cfsm-theme-niwatori" target="_blank" rel="noopener">Niwatori</a> · <a class="powered-by" href="https://github.com/huilang-me/CF-Server-Monitor/" target="_blank" rel="noopener">Powered by CF-Server-Monitor</a></p>
+  </div>
+</div>
+
+<p id="theme-footer">Theme: <a href="https://github.com/akanotanin/cfsm-theme-niwatori" target="_blank" rel="noopener">Niwatori</a> · <a class="powered-by" href="https://github.com/huilang-me/CF-Server-Monitor/" target="_blank" rel="noopener">Powered by CF-Server-Monitor</a></p>
+</body>
+</html>

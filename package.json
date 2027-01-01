@@ -1,0 +1,22 @@
+{
+  "name": "cfsm-theme-niwatori",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "CF-Server-Monitor theme: a playable 3D chicken farm built on the probe's live data",
+  "license": "MIT",
+  "author": "akanotanin",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/akanotanin/cfsm-theme-niwatori.git"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "check": "node scripts/check.mjs",
+    "test": "node scripts/test-cfsm.mjs",
+    "verify": "node tools/verify_cfsm.mjs",
+    "mock": "node scripts/mock-cfsm.mjs 18099"
+  }
+}
