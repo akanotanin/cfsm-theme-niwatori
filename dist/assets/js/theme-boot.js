@@ -8,7 +8,7 @@
 //   · /api/config 整页只请求一次（Turnstile 验证那一次带 token 再问一遍是文档标准流程）
 //   · 站点不公开（is_public=false）且未登录 → 只给登录入口，跳 /admin#/admin
 //   · 主题设置存 theme_options.niwatori；标题 / 图标由 Worker 注入，主题拿到 site_title 时只保持一致
-import { loadConfig, getConfig, adminUrl, verifyTurnstile } from './cfsm.js?v=1.0.2';
+import { loadConfig, getConfig, adminUrl, verifyTurnstile } from './cfsm.js?v=1.0.3';
 
 /* ------------------------------------------------------------------ *
  * 载入动画（js/loading.js）先起：纯 canvas、零依赖，必须早于 three 的模块图。
@@ -17,7 +17,7 @@ import { loadConfig, getConfig, adminUrl, verifyTurnstile } from './cfsm.js?v=1.
 let load = null;
 if (typeof document !== 'undefined') {
   try {
-    const mod = await import('./loading.js?v=1.0.2');
+    const mod = await import('./loading.js?v=1.0.3');
     load = mod.mount();
   } catch (err) {
     console.warn('[niwatori] 载入动画未启动', err);
@@ -111,7 +111,7 @@ function lockScreen({ title, body, loginHref }) {
       <h1 id="lock-title"></h1>
       <p></p>
       ${loginHref ? `<a class="lock-btn" href="${loginHref}">登录 CF-Server-Monitor</a>` : ''}
-      <p class="lock-note">Theme: <a href="https://github.com/akanotanin/cfsm-theme-niwatori" target="_blank" rel="noopener">Niwatori</a> · <a href="https://github.com/huilang-me/CF-Server-Monitor/" target="_blank" rel="noopener">Powered by CF-Server-Monitor</a></p>
+      <p class="lock-note"><a href="https://github.com/akanotanin/cfsm-theme-niwatori" target="_blank" rel="noopener">Niwatori / CFSM</a> · <a href="https://github.com/huilang-me/CF-Server-Monitor/" target="_blank" rel="noopener">Powered by CF-Server-Monitor</a></p>
     </div>`;
   el.querySelector('h1').textContent = title;
   el.querySelector('p').textContent = body;
@@ -258,7 +258,7 @@ async function start() {
   if (siteName) document.title = siteName;
 
   // 主题模块（升级瞬间可能还没全部就位 / Worker 缓存旧 HTML）：动态 import 重试 3 次
-  const V = '1.0.2';
+  const V = '1.0.3';
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   async function loadMod(path, tries = 3) {
     let last;

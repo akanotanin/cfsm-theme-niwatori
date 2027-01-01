@@ -36,7 +36,13 @@ function stopChrome(chrome, timeoutMs = 4000) {
 
 /** 删掉本次运行的临时 Chrome 配置目录（先重试，实在删不掉也只是留个临时目录，不让验收失败）。 */
 function removeProfileDir() {
-  try { rmSync(PROFILE_DIR, { recursive: true, force: true, maxRetries: 25, retryDelay: 200 }); } catch { /* 忽略 */ }
+  // Chrome 主进程退出后，子进程（GPU/网络）可能还短暂占着文件；Windows 上多等一会儿再重试
+  for (let k = 0; k < 3; k++) {
+    try {
+      rmSync(PROFILE_DIR, { recursive: true, force: true, maxRetries: 25, retryDelay: 200 });
+      return;
+    } catch { /* 再试一轮 */ }
+  }
 }
 
 /** 失败路径（startBrowser 内部）共用：先等 Chrome 退出，再删临时目录。 */
@@ -245,6 +251,29 @@ async function main() {
     assert('① 页面启动并拿到 3 台节点（3D 农场）', Boolean(await waitFarm(35000)));
     await waitReady();
     await sleep(400);
+    // 加载页（#boot 像素幕布）期间右下角不显示署名，进入游戏（body.ready）后才出现
+    const footVis = await b.evalJS(`(() => { const f = document.getElementById('theme-footer'); document.body.classList.remove('ready'); const loading = getComputedStyle(f).visibility; document.body.classList.add('ready'); const shown = getComputedStyle(f).visibility; return { loading, shown }; })()`);
+    assert('① 加载中隐藏右下角页脚，进入游戏（body.ready）后才显示', footVis.loading === 'hidden' && footVis.shown === 'visible', JSON.stringify(footVis));
+    // 太阳光晕 / 季节粒子等软贴图改为 DataTexture（Safari 画布防指纹加噪会在 canvas 贴图上产生彩色斑点）
+    const texProbe = await b.evalJS(`(() => { const out = { sun: false, weather: false }; window.__probeTheme.scene.traverse((o) => { const m = o.material; if (!m || !m.map) return; if (o.isSprite && o.renderOrder === -1 && m.map.isDataTexture) out.sun = true; if (o.isPoints && m.map.isDataTexture) out.weather = true; }); return out; })()`);
+    assert('① 太阳光晕与季节粒子贴图改用 DataTexture（避开 Safari 画布加噪彩斑）', texProbe.sun && texProbe.weather, JSON.stringify(texProbe));
+    // 视角防跳：右键拖拽正常位移照常转；跨窗大跳被丢弃；松开右键后移动不再转
+    const yawExpr = `(() => { const p = window.__probeTheme.player.pos, c = window.__probeTheme.camera.position; return Math.atan2(-(c.x - p.x), -(c.z - p.z)); })()`;
+    const yaw0 = await b.evalJS(yawExpr);
+    await b.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 700, y: 450, button: 'right', buttons: 2, clickCount: 1 });
+    await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 760, y: 450, button: 'none', buttons: 2 });
+    await sleep(140);
+    const yaw1 = await b.evalJS(yawExpr);
+    await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1400, y: 450, button: 'none', buttons: 2 });
+    await sleep(140);
+    const yaw2 = await b.evalJS(yawExpr);
+    await b.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 1400, y: 450, button: 'right', buttons: 0, clickCount: 1 });
+    await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 900, y: 450, button: 'none', buttons: 0 });
+    await sleep(140);
+    const yaw3 = await b.evalJS(yawExpr);
+    const wrapA = (x) => Math.atan2(Math.sin(x), Math.cos(x));
+    const dYaw = [wrapA(yaw1 - yaw0), wrapA(yaw2 - yaw1), wrapA(yaw3 - yaw2)].map((v) => +v.toFixed(3));
+    assert('① 右键拖拽正常转视角，单个异常大位移不会把镜头甩走，松开右键后不再转', Math.abs(dYaw[0] + 0.3) < 0.16 && Math.abs(dYaw[1]) < 0.05 && Math.abs(dYaw[2]) < 0.03, JSON.stringify(dYaw));
     assert('① /api/config 只请求 1 次', countPath('/api/config') === 1, `实际 ${countPath('/api/config')}`);
     assert('① /api/servers 只请求 1 次', countPath('/api/servers') === 1, `实际 ${countPath('/api/servers')}`);
     assert('① 首页没有 /api/server、/api/history/all', countPath('/api/server') === 0 && countPath('/api/history/all') === 0);
@@ -273,6 +302,8 @@ async function main() {
     await sleep(200);
     const focusAfterTab = await b.evalJS(`({ sheet: !!document.activeElement?.classList?.contains('sheet'), close: document.activeElement?.id === 'plist-close', active: document.activeElement?.className || document.activeElement?.id || '' })`);
     assert('① Tab 打开列表：焦点落在面板容器，不自动选中 × 关闭按钮', focusAfterTab.sheet && !focusAfterTab.close, JSON.stringify(focusAfterTab));
+    const credits = await b.evalJS(`(() => { const pick=(sel)=>{const a=document.querySelector(sel); return a ? { t: a.textContent, h: a.getAttribute('href') } : null;}; return { footer: pick('#theme-footer a:not(.powered-by)'), credit: pick('#theme-credit a:not(.powered-by)') }; })()`);
+    assert('① 右下角页脚与探针悬浮层署名都是整体链接「Niwatori / CFSM」并指向主题仓库', [credits.footer, credits.credit].every((x) => x && x.t === 'Niwatori / CFSM' && x.h === 'https://github.com/akanotanin/cfsm-theme-niwatori'), JSON.stringify(credits));
     const cards = await b.evalJS(`[...document.querySelectorAll('.pcard')].map(c => ({ text: c.innerText, id: c.dataset.id, flag: c.querySelector('img.fl')?.getAttribute('src') || '' }))`);
     assert('① 列表卡片 3 张，离线节点沉底', cards.length === 3 && /法兰克福三/.test(cards[2].text), JSON.stringify(cards.map((c) => c.text.slice(0, 24))));
     assert('① 卡片含 CPU 23% 与 本月流量', /23%/.test(cards[0].text) && /本月/.test(cards[0].text) && !/今日/.test(cards[0].text), cards[0].text.replace(/\n/g, ' | '));
@@ -652,6 +683,7 @@ window.__setHidden = (v) => { window.__h = !!v; document.dispatchEvent(new Event
   } finally {
     clearTimeout(watchdog);
     try { await b?.kill?.(); } catch { /* noop */ }
+    await new Promise((r) => setTimeout(r, 300));     // 等子进程放开 user-data-dir 文件
     try { await mock.close(); } catch { /* noop */ }
     removeProfileDir();
   }
