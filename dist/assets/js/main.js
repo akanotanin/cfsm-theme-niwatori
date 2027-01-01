@@ -1,19 +1,19 @@
 // 总装：渲染器、第三人称操控、输入（鼠标/键盘/触屏）、NPC 数据绑定、主循环
 import * as THREE from 'three';
-import { Farm, CONF } from './data.js?v=1.0.0';
-import { buildScene, resolveCollision, BOUNDS, groundHeight } from './world.js?v=1.0.0';
-import { Chicken } from './chicken.js?v=1.0.0';
-import { Npc } from './npc.js?v=1.0.0';
-import { Goose, GOOSE } from './goose.js?v=1.0.0';
-import { Dog, DOG } from './dog.js?v=1.0.0';
-import { Hud } from './hud.js?v=1.0.0';
-import { Net } from './net.js?v=1.0.0';
-import { SoloFarm } from './solo.js?v=1.0.0';
-import { Feathers, Dust } from './feathers.js?v=1.0.0';
-import { Sfx } from './sfx.js?v=1.0.0';
-import { decorate } from './models.js?v=1.0.0';
-import { LITE, CALM } from './prefs.js?v=1.0.0';
-import { createPost } from './post.js?v=1.0.0';
+import { Farm, CONF } from './data.js?v=1.0.1';
+import { buildScene, resolveCollision, BOUNDS, groundHeight } from './world.js?v=1.0.1';
+import { Chicken } from './chicken.js?v=1.0.1';
+import { Npc } from './npc.js?v=1.0.1';
+import { Goose, GOOSE } from './goose.js?v=1.0.1';
+import { Dog, DOG } from './dog.js?v=1.0.1';
+import { Hud } from './hud.js?v=1.0.1';
+import { Net } from './net.js?v=1.0.1';
+import { SoloFarm } from './solo.js?v=1.0.1';
+import { Feathers, Dust } from './feathers.js?v=1.0.1';
+import { Sfx } from './sfx.js?v=1.0.1';
+import { decorate } from './models.js?v=1.0.1';
+import { LITE, CALM } from './prefs.js?v=1.0.1';
+import { createPost } from './post.js?v=1.0.1';
 
 const $ = (id) => document.getElementById(id);
 // 触屏笔记本的 Chrome/Edge 也常暴露 ontouchstart（但主指针仍是鼠标）：
@@ -101,8 +101,9 @@ canvas.addEventListener('webglcontextrestored', () => {
 }, false);
 // 管理后台入口：CFSM 的后台永远在 `${apiBase}/admin#/admin`（由 Worker 伺服内置前端）。
 {
-  const a = $('plist-admin');
-  if (a) {
+  for (const id of ['plist-admin', 'btn-admin']) {
+    const a = $(id);
+    if (!a) continue;
     if (THEME.adminUrl) a.setAttribute('href', THEME.adminUrl);
     a.title = THEME.version ? `管理后台（CF-Server-Monitor ${THEME.version}）` : '管理后台';
   }

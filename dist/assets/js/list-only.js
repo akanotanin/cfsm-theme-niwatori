@@ -9,8 +9,8 @@
 //   · 回列表才补一次 /api/servers（首页首次），并恢复 subscribe=all；
 //   · 节点不存在时回列表拉全量并提示，不留在「还没有节点」的空列表上。
 // Tab / Esc / 🖥 仍然照常用。
-import { Farm } from './data.js?v=1.0.0';
-import { Hud } from './hud.js?v=1.0.0';
+import { Farm } from './data.js?v=1.0.1';
+import { Hud } from './hud.js?v=1.0.1';
 
 const $ = (id) => document.getElementById(id);
 

@@ -262,14 +262,17 @@ async function main() {
     assert('① 8 条探测线路里，有窗口数据的 5 条成为网站鸡任务', farmState && farmState.tasks === 5 && farmState.probeKeys.length === 8, `tasks=${farmState?.tasks} probeKeys=${farmState?.probeKeys?.length}`);
     assert('① 国家码 / 今日流量空 / 本月流量有值', farmState && farmState.dp.includes('JP') && farmState.day.every((v) => v === null) && farmState.month.some((v) => v > 0));
 
-    const hud = await b.evalJS(`({ online: document.getElementById('online')?.textContent, total: document.getElementById('online-total')?.textContent, web: document.getElementById('web-online')?.textContent, webTotal: document.getElementById('web-total')?.textContent, footer: document.getElementById('theme-footer')?.innerText || '', footerTitle: document.querySelector('#theme-footer a.powered-by')?.title || '', adminHref: document.getElementById('plist-admin')?.getAttribute('href') || '' })`);
+    const hud = await b.evalJS(`({ online: document.getElementById('online')?.textContent, total: document.getElementById('online-total')?.textContent, web: document.getElementById('web-online')?.textContent, webTotal: document.getElementById('web-total')?.textContent, footer: document.getElementById('theme-footer')?.innerText || '', footerTitle: document.querySelector('#theme-footer a.powered-by')?.title || '', adminHref: document.getElementById('plist-admin')?.getAttribute('href') || '', topAdminHref: document.getElementById('btn-admin')?.getAttribute('href') || '', topAdminTitle: document.getElementById('btn-admin')?.title || '' })`);
     assert('① HUD 探针鸡 2 / 3', hud.online === '2' && hud.total === '3', JSON.stringify(hud));
     assert('① 页脚 Powered by CF-Server-Monitor 且带版本 title', /Powered by CF-Server-Monitor/.test(hud.footer) && /2\.8\.8/.test(hud.footerTitle), JSON.stringify(hud));
-    assert('① 后台链接指向 /admin#/admin', /\/admin#\/admin$/.test(hud.adminHref), hud.adminHref);
+    assert('① 后台链接指向 /admin#/admin（列表 + 左上角 🛠 入口）', /\/admin#\/admin$/.test(hud.adminHref) && hud.topAdminHref && /\/admin#\/admin$/.test(hud.topAdminHref), JSON.stringify({ list: hud.adminHref, top: hud.topAdminHref }));
 
-    // 打开探针列表
-    await b.evalJS(`document.getElementById('btn-probes')?.click(); true`);
-    await b.waitFor(`document.querySelectorAll('.pcard').length >= 3`, 5000);
+    // 用真实 Tab 键打开列表：焦点应落在面板容器（.sheet），不自动选中关闭按钮「×」
+    await b.pressKey('Tab', 'Tab', 9);
+    await b.waitFor(`window.__probeTheme.hud.probesOpen && document.querySelectorAll('.pcard').length >= 3`, 5000);
+    await sleep(200);
+    const focusAfterTab = await b.evalJS(`({ sheet: !!document.activeElement?.classList?.contains('sheet'), close: document.activeElement?.id === 'plist-close', active: document.activeElement?.className || document.activeElement?.id || '' })`);
+    assert('① Tab 打开列表：焦点落在面板容器，不自动选中 × 关闭按钮', focusAfterTab.sheet && !focusAfterTab.close, JSON.stringify(focusAfterTab));
     const cards = await b.evalJS(`[...document.querySelectorAll('.pcard')].map(c => ({ text: c.innerText, id: c.dataset.id, flag: c.querySelector('img.fl')?.getAttribute('src') || '' }))`);
     assert('① 列表卡片 3 张，离线节点沉底', cards.length === 3 && /法兰克福三/.test(cards[2].text), JSON.stringify(cards.map((c) => c.text.slice(0, 24))));
     assert('① 卡片含 CPU 23% 与 本月流量', /23%/.test(cards[0].text) && /本月/.test(cards[0].text) && !/今日/.test(cards[0].text), cards[0].text.replace(/\n/g, ' | '));
