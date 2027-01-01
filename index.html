@@ -13,8 +13,8 @@
 <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png">
 <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
-<link rel="stylesheet" href="./assets/style.css?v=1.0.0">
-<link rel="stylesheet" href="./assets/theme.css?v=1.0.0">
+<link rel="stylesheet" href="./assets/style.css?v=1.0.1">
+<link rel="stylesheet" href="./assets/theme.css?v=1.0.1">
 <!-- 首屏关键资源提前预取：3D 引擎是最大的单个文件（671 KB），
      main.js 要等 theme-boot 拉完站点配置才 import 它 —— 不预热的话这段时间网络空转。
      ★ 只在真的支持 WebGL2 时才预取：没有 WebGL2 的访客会被降级到「列表模式」，那条路径不需要 three。 -->
@@ -31,7 +31,7 @@
   } catch (e) { /* 探测失败就当没有 WebGL2：农场起不来会走列表降级 */ }
 </script>
 <script type="importmap">{ "imports": { "three": "./assets/vendor/three.module.min.js", "three/addons/": "./assets/vendor/addons/" } }</script>
-<script type="module" src="./assets/js/theme-boot.js?v=1.0.0"></script>
+<script type="module" src="./assets/js/theme-boot.js?v=1.0.1"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -54,6 +54,7 @@
 
     <div id="tools">
       <button id="btn-probes" type="button" title="探针列表（Tab）：这台站监控的所有服务器" aria-label="探针列表" aria-controls="plist" aria-expanded="false">🖥</button>
+      <a id="btn-admin" href="/admin#/admin" title="管理后台" aria-label="管理后台">🛠</a>
     </div>
   </div>
 
@@ -87,12 +88,12 @@
 
 <!-- 探针列表 / 详情：悬浮层（Tab），也是 #/server/<uuid> 路由的页面主体（theme-shell.js 切 class）。 -->
 <div id="plist" class="hidden" role="dialog" aria-labelledby="plist-title">
-  <div class="sheet">
+  <div class="sheet" tabindex="-1">
     <header>
       <button id="plist-back" class="hidden" type="button" title="返回列表" aria-label="返回列表">←</button>
       <h3 id="plist-title">🖥 探针列表</h3>
       <span id="plist-sum"></span>
-      <a id="plist-admin" href="/admin#/admin" title="管理后台">⚙ 后台</a>
+      <a id="plist-admin" href="/admin#/admin" title="管理后台">🛠 后台</a>
       <button id="plist-close" type="button" title="关闭（Tab / Esc）" aria-label="关闭">✕</button>
     </header>
     <div id="plist-body"></div>

@@ -3,7 +3,7 @@
 // CFSM 后台只有一格 theme_options JSON；主题自己提供一页表单，保存走 POST /api/theme_options
 // （整对象覆盖，所以保存前先和当前 theme_options 合并，别把内置主题的键冲掉）。
 // 访客看不到齿轮；保存后整页刷新，让季节 / 倒计时 / 鹅和狗的数量这类启动期设置一次生效。
-import { getConfig, saveThemeOptions } from './cfsm.js?v=1.0.0';
+import { getConfig, saveThemeOptions } from './cfsm.js?v=1.0.1';
 
 const FIELDS = [
   { group: '玩法' },
